@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Puff Clicker</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#ffd6f0;--bg2:#b9e6ff;--ink:#1b1230;--card:#fff;--cloud:#fff;--btn:#ffd23f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg1:#3b1c5a;--bg2:#12324f;--ink:#fff;--card:#2a1b44;--cloud:#f3eefc}}
+:root[data-theme="dark"]{--bg1:#3b1c5a;--bg2:#12324f;--ink:#fff;--card:#2a1b44;--cloud:#f3eefc}
+*{box-sizing:border-box}
+html{min-height:100%;background:linear-gradient(160deg,var(--bg1),var(--bg2)) fixed}
+body{margin:0;font-family:'Lilita One','Trebuchet MS',Arial,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none}
+.game{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:16px;max-width:980px;margin:0 auto;padding:14px 16px 24px}
+@media(max-width:760px){.game{grid-template-columns:1fr}}
+h1{margin:0;font-size:clamp(26px,5vw,38px);text-shadow:3px 3px 0 rgba(255,255,255,.6);text-align:center}
+.score{text-align:center;font-size:20px}.score b{font-size:34px}
+.pps{text-align:center;font-size:16px;opacity:.8;margin-bottom:4px}
+.stage{position:relative;height:min(58vh,520px);min-height:340px;display:flex;align-items:flex-end;justify-content:center;overflow-x:clip}
+#charger{position:absolute;left:0;top:0;width:260px;height:56px;pointer-events:none;opacity:0;transform:translateX(130%);transition:transform .55s cubic-bezier(.3,1.5,.5,1),opacity .1s .5s}
+#charger.in{opacity:1;transform:translateX(0);transition:transform .55s cubic-bezier(.3,1.5,.5,1),opacity .05s}
+#charger svg{width:100%;height:100%;display:block;overflow:visible}
+#charger.in .cab{animation:wig 1.2s .6s ease-in-out infinite;transform-origin:70px 28px}
+@keyframes wig{50%{transform:rotate(1.5deg)}}
+#vape.jolt{animation:jolt .3s}
+@keyframes jolt{20%{transform:translateX(-7px) rotate(-1.5deg)}55%{transform:translateX(4px) rotate(.8deg)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){#charger,#charger.in{transition:none}#charger.in .cab,#vape.jolt{animation:none}}
+#vape{all:unset;cursor:pointer;height:100%;aspect-ratio:200/500;display:block;-webkit-tap-highlight-color:transparent;transform-origin:50% 100%;filter:drop-shadow(0 12px 0 rgba(27,18,48,.18))}
+#vape:focus-visible{outline:4px dashed var(--ink);outline-offset:6px;border-radius:24px}
+#vape svg{width:100%;height:100%;display:block;overflow:visible}
+#vape.squish{animation:squish .22s cubic-bezier(.3,1.6,.5,1)}
+#vape.dead{filter:grayscale(.85) drop-shadow(0 12px 0 rgba(27,18,48,.18));cursor:not-allowed}
+#vape.charging #lcd,#vape.charging #lcd2{animation:blt 1s infinite;fill:#7dff8a}
+#vape svg.sv-ultra{display:none}
+#vape.ultra svg.sv-max{display:none}
+#vape.ultra svg.sv-ultra{display:block}
+#vape.ultra{aspect-ratio:300/460}
+.modal{position:fixed;inset:0;background:rgba(27,18,48,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal.open{display:flex}
+.panel{background:var(--card);border:5px solid #1b1230;border-radius:22px;max-width:480px;width:100%;max-height:85vh;overflow:auto;padding:14px}
+.panel h3{margin:12px 0 6px;font-size:16px;opacity:.75}
+@keyframes blt{50%{opacity:.3}}
+@keyframes squish{0%{transform:scale(1)}35%{transform:scale(1.12,.86)}70%{transform:scale(.95,1.06)}100%{transform:scale(1)}}
+.puff{position:absolute;pointer-events:none;width:90px;height:70px;animation:rise var(--d,1.8s) ease-out forwards}
+.puff i{position:absolute;background:var(--cloud);border:4px solid #1b1230;border-radius:50%}
+.puff i:nth-child(1){width:48px;height:48px;left:0;top:20px}
+.puff i:nth-child(2){width:60px;height:60px;left:22px;top:0}
+.puff i:nth-child(3){width:44px;height:44px;left:50px;top:24px}
+.puff .fill{left:12px;top:22px;width:62px;height:40px;border:0;border-radius:20px}
+@keyframes rise{0%{transform:translate(var(--x0),0) scale(.3);opacity:0}15%{opacity:1}100%{transform:translate(var(--x1),var(--y)) scale(var(--s));opacity:0}}
+.float{position:absolute;pointer-events:none;font-size:24px;color:var(--ink);-webkit-text-stroke:4px #fff;paint-order:stroke fill;animation:fl .9s ease-out forwards}
+@keyframes fl{to{transform:translateY(-70px);opacity:0}}
+.batt{display:flex;align-items:center;margin-top:12px}
+.shell{position:relative;flex:1;height:54px;background:var(--card);border:5px solid #1b1230;border-radius:18px;overflow:hidden;box-shadow:0 6px 0 rgba(27,18,48,.25)}
+.nub{width:12px;height:24px;background:#1b1230;border-radius:0 8px 8px 0}
+#fill{position:absolute;inset:0 auto 0 0;width:100%;background:linear-gradient(#7dff8a,#25c24a);transition:width .15s linear}
+#fill::after{content:"";position:absolute;left:0;right:0;top:4px;height:10px;margin:0 8px;background:rgba(255,255,255,.55);border-radius:8px}
+.shell.mid #fill{background:linear-gradient(#ffe36b,#f2a516)}
+.shell.low #fill{background:linear-gradient(#ff8b8b,#e02b2b)}
+.shell.charging #fill{background:linear-gradient(#8fe7ff,#2fa8ff);animation:pulse 1s infinite}
+@keyframes pulse{50%{filter:brightness(1.25)}}
+#pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;color:#1b1230;-webkit-text-stroke:5px #fff;paint-order:stroke fill}
+.row{display:flex;gap:10px;align-items:center;margin-top:10px}
+.msg{flex:1;font-size:17px;min-height:22px}
+.btn{font:inherit;font-size:19px;padding:8px 18px;border:4px solid #1b1230;border-radius:999px;background:var(--btn);color:#1b1230;cursor:pointer;box-shadow:0 5px 0 #1b1230;white-space:nowrap}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #1b1230}
+.btn.on{background:#8fe7ff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sm{font-size:15px;padding:4px 12px;box-shadow:0 4px 0 #1b1230;min-width:112px}
+.mini{margin-top:12px;display:grid;gap:8px}
+.mrow{display:flex;align-items:center;gap:8px;font-size:17px}
+.mrow>span{width:48px}
+.mbar{flex:1;height:22px;border:4px solid #1b1230;border-radius:12px;background:var(--card);overflow:hidden}
+.mbar div{height:100%;width:100%;transition:width .2s}
+#jfill{background:linear-gradient(#ffd27a,#f29b2a)}
+#cfill{background:linear-gradient(#9fe0ff,#3aa0e8)}
+.mrow.burnt .mbar{border-color:#b3361b}
+.puff.gray i{background:#8c8590}
+.fx{position:fixed;z-index:36;pointer-events:none}
+.ring{position:fixed;z-index:36;width:72px;height:28px;border-radius:50%;border:7px solid var(--cloud);box-shadow:0 0 0 3px #1b1230,inset 0 0 0 3px #1b1230;pointer-events:none;animation:ringup 2s ease-out both}
+@keyframes ringup{0%{opacity:0;transform:translateY(0) scale(.4)}12%{opacity:1}100%{opacity:0;transform:translateY(-240px) scale(2.2)}}
+.ghost{animation:ghostup 2.6s ease-in-out both}
+@keyframes ghostup{0%{opacity:0;transform:translate(-50%,0) scale(.4)}25%{opacity:1;transform:translate(-50%,-130px) scale(1)}55%{transform:translate(-50%,-150px) scale(1.05) rotate(4deg)}100%{opacity:0;transform:translate(-50%,10px) scale(.15)}}
+.jelly{animation:jellyup 3.2s ease-in-out both}
+@keyframes jellyup{0%{opacity:0;transform:translate(-50%,0) scale(.5)}15%{opacity:1}40%{transform:translate(-50%,-90px) scale(1,1.1)}55%{transform:translate(-50%,-110px) scale(1.1,.9)}75%{transform:translate(-50%,-190px) scale(1,1.1)}100%{opacity:0;transform:translate(-50%,-260px) scale(1.1,.95)}}
+.tornado{width:0;height:0;animation:tfade 2.6s both}
+@keyframes tfade{0%{opacity:0;transform:translateY(0)}12%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translateY(-50px)}}
+.tornado i{position:absolute;left:0;height:26px;border-radius:50%;background:var(--cloud);border:4px solid #1b1230;transform:translateX(-50%);animation:tsway .45s ease-in-out infinite alternate}
+@keyframes tsway{from{margin-left:calc(var(--a)*-1)}to{margin-left:var(--a)}}
+.adm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.adm .btn{min-width:0;font-size:15px;padding:6px 10px}
+.ain{flex:1;min-width:0;font:inherit;font-size:18px;padding:6px 10px;border:4px solid #1b1230;border-radius:12px;background:var(--card);color:var(--ink)}
+.pirvy{position:fixed;z-index:40;font:inherit;font-size:20px;padding:12px 20px;border:4px solid #1b1230;border-radius:999px;background:linear-gradient(#fff0a3,#ffc02e);color:#1b1230;cursor:pointer;box-shadow:0 6px 0 #1b1230,0 0 24px rgba(255,208,63,.9);animation:pop .35s cubic-bezier(.3,1.6,.5,1),bob 1s .35s ease-in-out infinite}
+@keyframes pop{from{transform:scale(0)}}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-2deg)}}
+.bert{position:fixed;left:0;top:0;z-index:35;pointer-events:none;will-change:transform}
+.bert svg{display:block;animation:trot .22s infinite}
+@keyframes trot{50%{transform:translateY(-5px) rotate(-3deg)}}
+.shell.bert #fill{background:radial-gradient(circle,rgba(255,255,255,.75) 0 4px,transparent 5px) 6px 10px/26px 26px,linear-gradient(#ffc27a,#e8892c)}
+.shell.bert::after{content:"\1F415";position:absolute;right:8px;top:6px;font-size:28px}
+.shop{background:var(--card);border:5px solid #1b1230;border-radius:22px;padding:12px;box-shadow:0 6px 0 rgba(27,18,48,.25);align-self:start}
+.shop h2{margin:0 0 8px;font-size:22px}
+.shop h3{margin:12px 0 6px;font-size:16px;opacity:.75}
+.up{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;font:inherit;color:var(--ink);background:transparent;border:3px solid #1b1230;border-radius:14px;padding:8px 10px;margin-bottom:8px;cursor:pointer}
+.up:disabled{opacity:.45;cursor:not-allowed}
+.up:not(:disabled){background:rgba(255,210,63,.35)}
+.up:not(:disabled):hover{transform:scale(1.02)}
+.up.th{grid-template-columns:auto 1fr auto;align-items:center}
+.up .t{grid-row:1/3;width:52px;display:flex;justify-content:center}
+.up .t svg{height:76px;width:auto;display:block}
+.up .n{font-size:18px}.up .o{font-size:20px;text-align:right}
+.up .d{font-size:13px;opacity:.8}.up .c{font-size:15px;text-align:right}
+@media (prefers-reduced-motion:reduce){#vape.squish,.shell.charging #fill,#vape.charging #lcd{animation:none}.puff{animation-duration:.6s}}
+</style>
+</head>
+<body>
+<div class="game">
+  <section>
+    <h1>Puff Clicker</h1>
+    <div class="score">Puffs: <b id="score">0</b></div>
+    <div class="pps" id="pps"></div>
+    <div style="text-align:center;margin:4px 0 6px"><button class="btn" id="storeBtn">Vape Store</button></div>
+    <div class="stage" id="stage">
+      <button id="vape" aria-label="Click the vape to puff"><svg class="sv-max" viewBox="0 0 200 500" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="red" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" style="stop-color:var(--b0)"/><stop offset=".35" style="stop-color:var(--b1)"/><stop offset=".75" style="stop-color:var(--b2)"/><stop offset="1" style="stop-color:var(--b3)"/>
+          </linearGradient>
+          <linearGradient id="silver" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#f6c9c9"/><stop offset="1" stop-color="#9a9a9f"/>
+          </linearGradient>
+          <linearGradient id="lotus" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#ffb347"/><stop offset=".5" stop-color="#ff5e8a"/><stop offset="1" stop-color="#8f5bff"/>
+          </linearGradient>
+        </defs>
+        <g stroke="#1b1230" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+          <!-- mouthpiece -->
+          <rect x="68" y="8" width="64" height="58" rx="16" fill="#3b3b44"/>
+          <!-- tank -->
+          <rect x="38" y="52" width="124" height="205" rx="28" fill="#2a2a31"/>
+          <!-- body -->
+          <rect x="38" y="236" width="124" height="256" rx="24" fill="url(#red)"/>
+          <rect x="148" y="250" width="10" height="228" rx="5" fill="url(#silver)" stroke-width="0"/>
+        </g>
+        <!-- mouthpiece slots -->
+        <g fill="none" stroke="#1b1230" stroke-width="5" stroke-linecap="round" opacity=".7">
+          <path d="M92 20v26M108 20v26"/>
+        </g>
+        <!-- tank inner shade + glossy highlights -->
+        <rect x="52" y="120" width="96" height="112" rx="10" fill="#15151a" opacity=".55"/>
+        <path d="M54 82v110" stroke="#fff" stroke-opacity=".5" stroke-width="9" stroke-linecap="round" fill="none"/>
+        <path d="M54 214v8" stroke="#fff" stroke-opacity=".5" stroke-width="9" stroke-linecap="round" fill="none"/>
+        <path d="M56 268v90" stroke="#fff" stroke-opacity=".45" stroke-width="9" stroke-linecap="round" fill="none"/>
+        <!-- lotus logo -->
+        <g fill="#1b1230" transform="translate(100 306)">
+          <path d="M0 -22 C-9 -12 -9 -2 0 6 C9 -2 9 -12 0 -22Z"/>
+          <path d="M-8 -4 C-22 -10 -30 -2 -32 2 C-22 8 -12 8 -4 6Z"/>
+          <path d="M8 -4 C22 -10 30 -2 32 2 C22 8 12 8 4 6Z"/>
+          <path d="M-14 6 C-26 6 -36 12 -38 16 C-26 18 -14 14 -8 8Z"/>
+          <path d="M14 6 C26 6 36 12 38 16 C26 18 14 14 8 8Z"/>
+          <path d="M-30 18 Q0 28 30 18 Q0 22 -30 18Z"/>
+        </g>
+        <!-- brand text -->
+        <text transform="translate(106 392) rotate(-90)" font-family="'Lilita One',Arial,sans-serif" font-size="30" letter-spacing="3" fill="#1b1230" text-anchor="start">HAYATI</text>
+        <text x="100" y="418" font-family="'Lilita One',Arial,sans-serif" font-size="17" letter-spacing="1" fill="#1b1230" text-anchor="middle">PRO MAX+</text>
+        <!-- screen -->
+        <rect x="64" y="428" width="72" height="54" rx="12" fill="#101015" stroke="#1b1230" stroke-width="5"/>
+        <g transform="translate(100 442) scale(.5)">
+          <path d="M0 -12C-5 -6-5 0 0 4 5 0 5 -6 0 -12Z" fill="url(#lotus)"/>
+          <path d="M-5 -2C-14 -6-18 -1-19 1-13 4-7 4-3 3Z" fill="url(#lotus)"/>
+          <path d="M5 -2C14 -6 18 -1 19 1 13 4 7 4 3 3Z" fill="url(#lotus)"/>
+        </g>
+        <text id="lcd" x="100" y="472" font-family="'Lilita One','Courier New',monospace" font-size="24" fill="#fff" text-anchor="middle">100</text>
+      </svg><svg class="sv-ultra" viewBox="0 0 300 460" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ug" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--b0)"/><stop offset=".4" style="stop-color:var(--b1)"/><stop offset=".75" style="stop-color:var(--b2)"/><stop offset="1" style="stop-color:var(--b3)"/></linearGradient><linearGradient id="ulot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffb347"/><stop offset=".5" stop-color="#ff5e8a"/><stop offset="1" stop-color="#8f5bff"/></linearGradient></defs><g stroke="#1b1230" stroke-width="7" stroke-linejoin="round"><rect x="108" y="6" width="84" height="62" rx="18" fill="#232329"/><rect x="24" y="50" width="252" height="404" rx="36" fill="#1f1a2b"/></g><rect x="38" y="64" width="224" height="376" rx="26" fill="url(#ug)"/><path d="M56 92v150" stroke="#fff" stroke-opacity=".5" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M56 262v14" stroke="#fff" stroke-opacity=".5" stroke-width="10" stroke-linecap="round" fill="none"/><g fill="#1b1230" transform="translate(150 116) scale(1.1)"><path d="M0 -22 C-9 -12 -9 -2 0 6 C9 -2 9 -12 0 -22Z"/><path d="M-8 -4 C-22 -10 -30 -2 -32 2 C-22 8 -12 8 -4 6Z"/><path d="M8 -4 C22 -10 30 -2 32 2 C22 8 12 8 4 6Z"/><path d="M-14 6 C-26 6 -36 12 -38 16 C-26 18 -14 14 -8 8Z"/><path d="M14 6 C26 6 36 12 38 16 C26 18 14 14 8 8Z"/></g><text transform="translate(158 330) rotate(-90)" font-family="'Lilita One',Arial,sans-serif" font-size="24" letter-spacing="2" fill="#1b1230">HAYATI PRO</text><text x="150" y="354" font-family="'Lilita One',Arial,sans-serif" font-size="20" fill="#1b1230" text-anchor="middle">ULTRA+</text><rect x="108" y="366" width="84" height="62" rx="12" fill="#101015" stroke="#1b1230" stroke-width="5"/><g transform="translate(150 382) scale(.5)"><path d="M0 -12C-5 -6-5 0 0 4 5 0 5 -6 0 -12Z" fill="url(#ulot)"/><path d="M-5 -2C-14 -6-18 -1-19 1-13 4-7 4-3 3Z" fill="url(#ulot)"/><path d="M5 -2C14 -6 18 -1 19 1 13 4 7 4 3 3Z" fill="url(#ulot)"/></g><text id="lcd2" x="150" y="420" font-family="'Lilita One','Courier New',monospace" font-size="26" fill="#fff" text-anchor="middle">100</text></svg></button>
+      <div id="charger" aria-hidden="true"><svg viewBox="0 0 260 56"><g class="cab" stroke="#1b1230" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><rect x="66" y="22" width="200" height="12" rx="6" fill="#4a4a55"/><rect x="22" y="8" width="54" height="40" rx="10" fill="#e6e6ee"/><rect x="3" y="18" width="24" height="20" rx="4" fill="#ffd23f"/><path d="M52 14l-8 15h8l-4 13 12-17h-8l4-11z" fill="#ff5e8a" stroke-width="3"/></g></svg></div>
+    </div>
+    <div class="batt"><div class="shell" id="shell"><div id="fill"></div><div id="pct">100%</div></div><div class="nub"></div></div>
+    <div class="row"><div class="msg" id="msg">Tap the vape!</div><button class="btn" id="charge">Plug in charger</button></div>
+    <div class="mini"><div class="mrow"><span>Juice</span><div class="mbar"><div id="jfill"></div></div><button class="btn sm" id="refill">Refill 50</button></div><div class="mrow"><span>Coil</span><div class="mbar"><div id="cfill"></div></div><button class="btn sm" id="coil">New coil 300</button></div></div>
+  </section>
+  <aside class="shop">
+    <h2>Shop</h2>
+    <h3>Battery</h3><div id="battShop"></div>
+    <h3>Click power</h3><div id="clickShop"></div>
+    <h3>Auto puffers (work without battery)</h3><div id="genShop"></div>
+  </aside>
+</div>
+<button class="btn sm" id="adminBtn" style="position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:20;min-width:0;opacity:.6">Admin</button>
+<div class="modal" id="admin"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Admin</h2><button class="btn" id="admClose">Close</button></div>
+<div id="admLock"><p style="margin:8px 0">Enter the admin code.</p><div style="display:flex;gap:8px"><input id="admCode" class="ain" type="password" autocomplete="off"><button class="btn" id="admGo">Unlock</button></div><p id="admErr" style="color:#e02b2b;min-height:20px;margin:6px 0 0"></p></div>
+<div id="admTools" style="display:none"><div class="adm"><button class="btn" data-a="p3">+1K puffs</button><button class="btn" data-a="p6">+1M puffs</button><button class="btn" data-a="p9">+1B puffs</button><button class="btn" data-a="p12">+1T puffs</button></div>
+<div style="display:flex;gap:8px;margin-top:8px"><input id="admAmt" class="ain" type="number" min="0" placeholder="Custom puffs"><button class="btn" data-a="addc" style="font-size:15px">Add</button></div>
+<div class="adm"><button class="btn" data-a="full">Full battery, juice, coil</button><button class="btn" data-a="unlock">Unlock all vapes, flavours, skins</button><button class="btn" data-a="maxup">Max upgrades</button><button class="btn" data-a="boost">x5 boost (5 min)</button><button class="btn" data-a="pirvy">Spawn Pirvy button</button><button class="btn" data-a="bert">Summon Bert now</button><button class="btn" data-a="god" id="admGod">Infinite battery: OFF</button><button class="btn" data-a="reset" id="admReset">Reset progress</button></div></div></div></div>
+<button class="btn" id="trickBtn" style="position:fixed;left:0;top:calc(50% - 60px);z-index:20;border-left:0;border-radius:0 18px 18px 0;padding:16px 10px;writing-mode:vertical-rl;min-width:0">Tricks</button>
+<div class="modal" id="tricks"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Tricks</h2><button class="btn" id="trickClose">Close</button></div><p style="margin:6px 0 8px;font-size:15px;opacity:.8">Each trick uses some battery and juice, then needs a cooldown. Bigger tricks pay out more puffs.</p><div id="trickList"></div></div></div>
+<div class="modal" id="store"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Vape Store</h2><button class="btn" id="storeClose">Close</button></div><p style="margin:6px 0 0;font-size:15px;opacity:.8">Spend puffs on new vapes and flavours. Boosts stack.</p><h3>Vapes</h3><div id="vapeList"></div><h3>Flavours</h3><div id="flavList"></div><h3>Battery skins</h3><div id="skinList"></div></div></div>
+<script>
+(function(){
+  var KEY='puffclicker_v2';
+  var S={puffs:0,batt:100,total:0,lv:{}};
+  var UPS=[
+    {id:'fast',grp:'battShop',n:'Fast Charger',d:'+3% charge per second when plugged in',base:40,g:1.6},
+    {id:'saver',grp:'battShop',n:'Power Saver',d:'-8% chance a puff drains battery (max 9)',base:70,g:1.8,max:9},
+    {id:'solar',grp:'battShop',n:'Solar Panel',d:'+0.5% free charge per second, always',base:150,g:1.7},
+    {id:'power',grp:'clickShop',n:'Stronger Puffs',d:'+1 puff per click',base:25,g:1.35},
+    {id:'combo',grp:'clickShop',n:'Flavor Pods',d:'+25% puffs per click',base:400,g:2.1},
+    {id:'bot',grp:'genShop',n:'Puff Bot',d:'+1 puff per second',base:15,g:1.15,pps:1},
+    {id:'buddy',grp:'genShop',n:'Vape Buddy',d:'+6 puffs per second',base:120,g:1.15,pps:6},
+    {id:'farm',grp:'genShop',n:'Cloud Farm',d:'+35 puffs per second',base:1300,g:1.15,pps:35},
+    {id:'shop',grp:'genShop',n:'Vape Shop',d:'+180 puffs per second',base:14000,g:1.15,pps:180}
+  ];
+  try{var raw=localStorage.getItem(KEY);if(raw){var l=JSON.parse(raw);if(l&&l.lv)S=l}}catch(e){}
+  var plugged=false;
+  var $=function(i){return document.getElementById(i)};
+  var vape=$('vape'),stage=$('stage'),fill=$('fill'),pct=$('pct'),shell=$('shell'),lcd=$('lcd'),msg=$('msg'),cb=$('charge');
+  function lv(id){return S.lv[id]||0}
+  function cost(u){return Math.ceil(u.base*Math.pow(u.g,lv(u.id)))}
+  function fmt(n){n=Math.floor(n);if(n<1e4)return String(n);var s=['','K','M','B','T'],i=0,x=n;while(x>=1000&&i<4){x/=1000;i++}return x.toFixed(x<100?2:1)+s[i]}
+  function perClick(){return Math.max(1,Math.round((1+lv('power'))*Math.pow(1.25,lv('combo'))*mult()))}
+  function pps(){var t=0;UPS.forEach(function(u){if(u.pps)t+=u.pps*lv(u.id)});return t*mult()}
+  function drainChance(){return Math.max(0.1,1-0.08*lv('saver'))}
+  function chargeRate(){return 3+3*lv('fast')}
+  var charger=$('charger');
+  function place(){var r=stage.getBoundingClientRect(),v=vape.getBoundingClientRect();charger.style.left=(v.right-r.left-6)+'px';charger.style.top=(v.bottom-r.top-v.height*0.14-28)+'px'}
+  function jolt(){vape.classList.remove('squish','jolt');void vape.offsetWidth;vape.classList.add('jolt')}
+  function spark(){var r=stage.getBoundingClientRect(),v=vape.getBoundingClientRect();var f=document.createElement('div');f.className='float';f.textContent='\u26A1';f.style.left=(v.right-r.left+Math.random()*30)+'px';f.style.top=(v.bottom-r.top-v.height*0.14-40)+'px';stage.appendChild(f);setTimeout(function(){f.remove()},900)}
+  window.addEventListener('resize',place);
+  if(S.juice===undefined)S.juice=100;S.charges=S.charges||0;if(!S.burnAt)S.burnAt=13+Math.floor(Math.random()*5);
+  S.own=S.own||{max:1};S.ownF=S.ownF||{};S.ownS=S.ownS||{};S.skin=S.skin||'default';S.model=S.model||'max';if(S.flav===undefined)S.flav=null;
+  var lcd2=$('lcd2'),store=$('store'),items=[];
+  function isBurnt(){return S.charges>=S.burnAt}
+  function boostLeft(){return ((S.boostUntil||0)-Date.now())/1000}
+  var ADMIN_CODE='bert2026',adminOk=false,resetArmed=false,adm=$('admin');
+  function admUpdate(){
+    $('admLock').style.display=adminOk?'none':'block';$('admTools').style.display=adminOk?'block':'none';
+    $('admGod').textContent='Infinite battery: '+(S.god?'ON':'OFF');
+    $('admReset').textContent=resetArmed?'Tap again to confirm':'Reset progress';
+  }
+  function admTry(){
+    if($('admCode').value===ADMIN_CODE){adminOk=true;$('admCode').value='';$('admErr').textContent='';admUpdate()}
+    else $('admErr').textContent='Wrong code.';
+  }
+  var ACT={
+    p3:function(){S.puffs+=1e3},p6:function(){S.puffs+=1e6},p9:function(){S.puffs+=1e9},p12:function(){S.puffs+=1e12},
+    addc:function(){var n=parseFloat($('admAmt').value);if(n>0)S.puffs+=n},
+    full:function(){S.batt=100;S.juice=100;S.charges=0;S.burnAt=13+Math.floor(Math.random()*5)},
+    unlock:function(){Object.keys(V).forEach(function(k){S.own[k]=1});Object.keys(F).forEach(function(k){if(k!=='none')S.ownF[k]=1});S.ownS.bert=1},
+    maxup:function(){UPS.forEach(function(u){S.lv[u.id]=u.max||lv(u.id)+10})},
+    boost:function(){S.boostUntil=Date.now()+300000},
+    pirvy:function(){if(!pirvyEl)spawnPirvy();adm.classList.remove('open')},
+    bert:function(){adm.classList.remove('open');bertEvent()},
+    god:function(){S.god=!S.god},
+    reset:function(){if(!resetArmed){resetArmed=true;setTimeout(function(){resetArmed=false;admUpdate()},4000);return}try{localStorage.removeItem(KEY)}catch(e){}location.reload()}
+  };
+  $('adminBtn').onclick=function(){adm.classList.add('open');admUpdate();if(!adminOk)$('admCode').focus()};
+  $('admClose').onclick=function(){adm.classList.remove('open')};
+  $('admGo').onclick=admTry;
+  $('admCode').addEventListener('keydown',function(e){if(e.key==='Enter')admTry()});
+  adm.addEventListener('click',function(e){
+    if(e.target===adm){adm.classList.remove('open');return}
+    var el=e.target.closest&&e.target.closest('[data-a]');
+    if(!el||!adminOk)return;
+    var f=ACT[el.getAttribute('data-a')];if(f){f();refresh();admUpdate()}
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')adm.classList.remove('open')});
+  var TC={},trk=$('tricks');
+  function vtop(){var v=vape.getBoundingClientRect();return {x:v.left+v.width/2,y:v.top+6}}
+  function tpuff(x,y,x1,y1,s,d,delay){
+    var p=document.createElement('div');p.className='puff'+(isBurnt()?' gray':'');p.innerHTML='<i class="fill"></i><i></i><i></i><i></i>';
+    p.style.cssText='position:fixed;z-index:36;left:'+(x-45)+'px;top:'+(y-35)+'px;animation-delay:'+delay+'ms;animation-fill-mode:both';
+    p.style.setProperty('--x0','0px');p.style.setProperty('--x1',x1+'px');p.style.setProperty('--y',y1+'px');p.style.setProperty('--s',s);p.style.setProperty('--d',d+'s');
+    document.body.appendChild(p);setTimeout(function(){p.remove()},d*1000+delay+200);
+  }
+  function fxOs(){var t=vtop();[0,400,800].forEach(function(dl){
+    var r=document.createElement('div');r.className='ring';r.style.left=(t.x-36)+'px';r.style.top=(t.y-14)+'px';r.style.animationDelay=dl+'ms';
+    document.body.appendChild(r);setTimeout(function(){r.remove()},dl+2200)})}
+  function fxGhost(){var t=vtop(),g=document.createElement('div');g.className='fx ghost';g.style.left=t.x+'px';g.style.top=(t.y-70)+'px';
+    g.innerHTML='<svg width="60" height="70" viewBox="0 0 60 70"><path d="M8 62V30C8 14 18 6 30 6s22 8 22 24v32l-7-6-7 6-8-6-8 6-7-6z" style="fill:var(--cloud)" stroke="#1b1230" stroke-width="4" stroke-linejoin="round"/><circle cx="22" cy="30" r="4" fill="#1b1230"/><circle cx="38" cy="30" r="4" fill="#1b1230"/><ellipse cx="30" cy="44" rx="4" ry="5" fill="#1b1230"/></svg>';
+    document.body.appendChild(g);setTimeout(function(){g.remove()},2700)}
+  function fxTornado(){var t=vtop(),c=document.createElement('div');c.className='fx tornado';c.style.left=t.x+'px';c.style.top=t.y+'px';
+    var h='';for(var i=0;i<7;i++)h+='<i style="width:'+(26+i*20)+'px;top:'+(-(i*22)-26)+'px;--a:'+(4+i*5)+'px;animation-delay:'+(-i*0.1)+'s"></i>';
+    c.innerHTML=h;document.body.appendChild(c);setTimeout(function(){c.remove()},2700)}
+  function fxJelly(){var t=vtop(),j=document.createElement('div');j.className='fx jelly';j.style.left=t.x+'px';j.style.top=(t.y-100)+'px';
+    var tent='<path d="M20 52q-8 16 0 30t0 20"/><path d="M34 52q-8 18 0 34t0 20"/><path d="M48 52q8 18 0 34t0 20"/><path d="M62 52q8 16 0 30t0 20"/>';
+    j.innerHTML='<svg width="80" height="110" viewBox="0 0 80 110"><g fill="none" stroke="#1b1230" stroke-width="11" stroke-linecap="round">'+tent+'</g><g fill="none" style="stroke:var(--cloud)" stroke-width="5" stroke-linecap="round">'+tent+'</g><path d="M8 54C8 22 22 6 40 6s32 16 32 48z" style="fill:var(--cloud)" stroke="#1b1230" stroke-width="4" stroke-linejoin="round"/><circle cx="30" cy="34" r="3" fill="#1b1230"/><circle cx="50" cy="34" r="3" fill="#1b1230"/></svg>';
+    document.body.appendChild(j);setTimeout(function(){j.remove()},3300)}
+  function fxDragon(){var t=vtop();for(var i=0;i<5;i++){
+    tpuff(t.x-14,t.y,-(70+Math.random()*90),30+Math.random()*50,1.5,1.6,i*140);
+    tpuff(t.x+14,t.y,70+Math.random()*90,30+Math.random()*50,1.5,1.6,i*140+70)}}
+  function fxFall(){var t=vtop();for(var i=0;i<9;i++)tpuff(t.x+(Math.random()*30-15),t.y,Math.random()*60-30,260+Math.random()*60,1.3,2.2,i*160)}
+  var TR=[
+    {id:'os',n:"O's",d:'Perfect smoke rings.',cost:2,cd:5,mult:10,fx:fxOs},
+    {id:'ghost',n:'Ghost Inhale',d:'Blow a ghost out, then suck it back in.',cost:3,cd:8,mult:15,fx:fxGhost},
+    {id:'tornado',n:'Tornado',d:'A spinning twister of smoke.',cost:4,cd:12,mult:25,fx:fxTornado},
+    {id:'jelly',n:'Jellyfish',d:'A floating smoke jellyfish.',cost:5,cd:18,mult:40,fx:fxJelly},
+    {id:'dragon',n:'Dragon',d:'Smoke out of both nostrils.',cost:6,cd:25,mult:60,fx:fxDragon},
+    {id:'fall',n:'Waterfall',d:'Smoke pours down like a waterfall.',cost:8,cd:40,mult:100,fx:fxFall}
+  ];
+  function doTrick(t){
+    if(plugged){msg.textContent='Unplug the charger first!';return}
+    if(S.juice<=0){msg.textContent='Out of juice! Hit Refill.';return}
+    if(S.batt<t.cost){msg.textContent='Not enough battery for that trick!';return}
+    if((TC[t.id]||0)>Date.now())return;
+    TC[t.id]=Date.now()+t.cd*1000;
+    S.batt=Math.max(0,S.batt-t.cost);S.juice=Math.max(0,S.juice-t.cost*0.25);
+    var g=perClick()*t.mult;if(isBurnt()){g=Math.max(1,Math.round(g/4));sizzle()}
+    S.puffs+=g;S.total+=g;
+    trk.classList.remove('open');
+    vape.classList.remove('squish','jolt');void vape.offsetWidth;vape.classList.add('squish');
+    msg.textContent=t.n+' trick! +'+fmt(g)+' puffs';
+    t.fx();refresh();
+  }
+  TR.forEach(function(t){
+    var b=document.createElement('button');b.className='up';
+    b.innerHTML='<span class="n">'+t.n+'</span><span class="o">x'+t.mult+'</span><span class="d">'+t.d+' Battery -'+t.cost+'%</span><span class="c"></span>';
+    b.onclick=function(){doTrick(t)};$('trickList').appendChild(b);t.b=b;
+  });
+  function trickUpdate(){TR.forEach(function(t){
+    var left=Math.ceil(((TC[t.id]||0)-Date.now())/1000);
+    t.b.querySelector('.c').textContent=left>0?left+'s cooldown':'Ready';t.b.disabled=left>0;
+  })}
+  $('trickBtn').onclick=function(){trk.classList.add('open')};
+  $('trickClose').onclick=function(){trk.classList.remove('open')};
+  trk.addEventListener('click',function(e){if(e.target===trk)trk.classList.remove('open')});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')trk.classList.remove('open')});
+  var pirvyT=0,pirvyEl=null,bertBusy=false;
+  function skinThumb(it){var b=it.id==='bert';
+    return '<svg viewBox="0 0 70 40" style="width:52px;height:auto"><rect x="3" y="6" width="58" height="28" rx="9" fill="#fff" stroke="#1b1230" stroke-width="4"/><rect x="8" y="11" width="48" height="18" rx="5" fill="'+(b?'#f0952f':'#4fd466')+'"/>'+(b?'<circle cx="20" cy="20" r="3" fill="#fff"/><circle cx="32" cy="20" r="3" fill="#fff"/><circle cx="44" cy="20" r="3" fill="#fff"/>':'')+'<rect x="62" y="14" width="6" height="12" rx="3" fill="#1b1230"/></svg>'}
+  function spawnPirvy(){
+    var b=document.createElement('button');b.className='pirvy';b.textContent='Give Pirvy to the Nitty';
+    b.style.left=(10+Math.random()*Math.max(10,innerWidth-260))+'px';
+    b.style.top=(80+Math.random()*Math.max(10,innerHeight-200))+'px';
+    b.onclick=function(){b.remove();pirvyEl=null;bertEvent()};
+    document.body.appendChild(b);pirvyEl=b;
+    setTimeout(function(){if(pirvyEl===b){b.remove();pirvyEl=null}},9000);
+  }
+  function bertPuff(x,y){
+    var p=document.createElement('div');p.className='puff';p.innerHTML='<i class="fill"></i><i></i><i></i><i></i>';
+    p.style.cssText='position:fixed;z-index:36;left:'+(x-45)+'px;top:'+(y-35)+'px';
+    p.style.setProperty('--x0','0px');p.style.setProperty('--x1',(Math.random()*80-40)+'px');
+    p.style.setProperty('--y',-(80+Math.random()*80)+'px');p.style.setProperty('--s','1.6');p.style.setProperty('--d','1.8s');
+    document.body.appendChild(p);setTimeout(function(){p.remove()},2000);
+  }
+  function award(){
+    S.boostUntil=Date.now()+30000;
+    var first=!S.ownS.bert;if(first){S.ownS.bert=1;S.skin='bert'}
+    msg.textContent=first?'Bert gave you a x5 boost for 30s and his exclusive Bert battery skin!':'Bert gave you another x5 boost for 30s!';
+    refresh();
+  }
+  function bertEvent(){
+    if(bertBusy)return;bertBusy=true;
+    var v=vape.getBoundingClientRect(),H=v.height,cx=v.left+v.width/2,T=5600;
+    var room=innerWidth-140-cx,th=Math.max(.1,Math.min(.32,Math.asin(Math.max(0,Math.min(1,room/H)))));
+    var mx=cx+H*.96*Math.sin(th),my=v.bottom-H*.96*Math.cos(th);
+    var bx=mx+6,by=Math.max(8,my-44),gx=v.right+16,gy=v.bottom-90,W=innerWidth+40;
+    var el=document.createElement('div');el.className='bert';
+    el.innerHTML='<svg viewBox="0 -8 140 108" width="120" height="93"><g stroke="#1b1230" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><circle cx="128" cy="52" r="7" fill="#f0952f"/><rect x="92" y="68" width="14" height="24" rx="7" fill="#f0952f"/><ellipse cx="86" cy="58" rx="42" ry="24" fill="#f0952f"/><ellipse cx="80" cy="68" rx="28" ry="12" fill="#fff" stroke="none"/><rect x="40" y="68" width="14" height="24" rx="7" fill="#fff"/><rect x="60" y="70" width="14" height="22" rx="7" fill="#fff"/><path d="M24 22L16 -4 40 12Z" fill="#f0952f"/><path d="M48 16L60 -6 64 24Z" fill="#f0952f"/><ellipse cx="38" cy="40" rx="26" ry="23" fill="#f0952f"/><ellipse cx="20" cy="48" rx="15" ry="12" fill="#fff"/><ellipse cx="9" cy="42" rx="5" ry="4" fill="#1b1230"/><circle cx="31" cy="34" r="3.5" fill="#1b1230" stroke="none"/><path d="M12 53Q20 59 28 53" fill="none" stroke-width="3"/></g></svg>';
+    document.body.appendChild(el);
+    var tr=function(x,y){return 'translate('+x+'px,'+y+'px)'};
+    el.animate([{transform:tr(W,gy),offset:0},{transform:tr(gx,gy),offset:.25,easing:'ease-out'},{transform:tr(bx,by),offset:.36},{transform:tr(bx,by),offset:.7,easing:'ease-in'},{transform:tr(gx,gy),offset:.8},{transform:tr(W,gy),offset:1}],{duration:T,fill:'forwards'});
+    var deg=(th*180/Math.PI)+'deg';
+    vape.animate([{transform:'rotate(0deg)',offset:0},{transform:'rotate(0deg)',offset:.28},{transform:'rotate('+deg+')',offset:.38,easing:'ease-in-out'},{transform:'rotate('+deg+')',offset:.7},{transform:'rotate(0deg)',offset:.8},{transform:'rotate(0deg)',offset:1}],{duration:T});
+    [.44,.52,.6].forEach(function(f){setTimeout(function(){bertPuff(bx+10,by+44)},T*f)});
+    msg.textContent='Bert is coming...';
+    setTimeout(function(){el.remove();bertBusy=false;award()},T+80);
+  }
+  var AC=null;
+  function sizzle(){try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+    var d=.5,sr=AC.sampleRate,n=Math.floor(sr*d),buf=AC.createBuffer(1,n,sr),a=buf.getChannelData(0);
+    for(var i=0;i<n;i++){var t=i/n,pop=Math.random()<.05?1:.12;a[i]=(Math.random()*2-1)*pop*(1-t)}
+    var s=AC.createBufferSource();s.buffer=buf;
+    var f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=3000+Math.random()*3000;f.Q.value=.7;
+    var g=AC.createGain();g.gain.value=.7;s.connect(f);f.connect(g);g.connect(AC.destination);s.start();
+    var o=AC.createOscillator(),og=AC.createGain();o.type='sawtooth';
+    o.frequency.setValueAtTime(140+Math.random()*60,AC.currentTime);o.frequency.exponentialRampToValueAtTime(35,AC.currentTime+d);
+    og.gain.setValueAtTime(.06,AC.currentTime);og.gain.linearRampToValueAtTime(0,AC.currentTime+d);
+    o.connect(og);og.connect(AC.destination);o.start();o.stop(AC.currentTime+d);
+  }catch(e){}}
+  function bars(){
+    $('jfill').style.width=Math.max(0,S.juice)+'%';
+    $('cfill').style.width=Math.max(0,1-S.charges/S.burnAt)*100+'%';
+    $('cfill').parentNode.parentNode.classList.toggle('burnt',isBurnt());
+    shell.classList.toggle('bert',S.skin==='bert');
+    $('refill').disabled=S.juice>=100||S.puffs<50;
+    $('coil').disabled=S.charges<1||S.puffs<300;
+    $('coil').textContent=isBurnt()?'Fix coil 300':'New coil 300';
+  }
+  $('refill').onclick=function(){
+    if(S.juice>=100||S.puffs<50)return;S.puffs-=50;S.juice=100;msg.textContent='Juice refilled!';refresh();
+  };
+  $('coil').onclick=function(){
+    if(S.charges<1||S.puffs<300)return;S.puffs-=300;S.charges=0;S.burnAt=13+Math.floor(Math.random()*5);
+    msg.textContent='Fresh coil installed!';refresh();
+  };
+  var V={max:{id:'max',n:'Pro Max+',d:'Your starter vape. x1 puffs.',cost:0,mult:1,pal:['#e8302e','#c21c20','#4a1418','#17090b']},
+    ultra:{id:'ultra',n:'Pro Ultra+',d:'Big pink and blue beast. x2 puffs on everything.',cost:5000,mult:2,pal:['#ff5ea8','#d45cf0','#6a7cff','#2fb4ff']}};
+  var F={none:{id:'none',n:'Original',d:'Stock colours. x1 puffs.',cost:0,mult:1,pal:null},
+    straw:{id:'straw',n:'Strawberry Ice',d:'x1.1 puffs',cost:300,mult:1.1,pal:['#ff6f91','#e8305a','#7a1535','#2a0a14'],cloud:'#ffe3ec'},
+    mango:{id:'mango',n:'Mango Tango',d:'x1.25 puffs',cost:1500,mult:1.25,pal:['#ffd24a','#ff9a1f','#c4521a','#4a1e0d'],cloud:'#fff1c9'},
+    razz:{id:'razz',n:'Blue Razz',d:'x1.5 puffs',cost:6000,mult:1.5,pal:['#4fc3ff','#2a7bff','#4a2fc9','#1b0f5a'],cloud:'#d9ecff'},
+    melon:{id:'melon',n:'Watermelon',d:'x1.75 puffs',cost:20000,mult:1.75,pal:['#ff4d6d','#e0314f','#1fa65a','#0b3d22'],cloud:'#ffe0e6'},
+    grape:{id:'grape',n:'Grape Fizz',d:'x2 puffs',cost:60000,mult:2,pal:['#c58bff','#8a3fe0','#4a1a96','#1a0838'],cloud:'#efe0ff'}};
+  function curV(){return V[S.model]||V.max}
+  function curF(){return S.flav&&F[S.flav]?F[S.flav]:F.none}
+  function mult(){return curV().mult*curF().mult*(boostLeft()>0?5:1)}
+  function applyLook(){var f=curF(),pal=f.pal||curV().pal,rs=document.documentElement.style;
+    for(var i=0;i<4;i++)rs.setProperty('--b'+i,pal[i]);
+    if(f.cloud)rs.setProperty('--cloud',f.cloud);else rs.removeProperty('--cloud');
+    vape.classList.toggle('ultra',curV().id==='ultra')}
+  function isOwned(k,it){return k==='v'?!!S.own[it.id]:k==='s'?(it.id==='default'||!!S.ownS[it.id]):(it.id==='none'||!!S.ownF[it.id])}
+  function addItem(k,it,box){
+    var b=document.createElement('button');b.className='up';
+    b.className='up th';b.innerHTML='<span class="t">'+thumb(k,it)+'</span><span class="n">'+it.n+'</span><span class="o"></span><span class="d">'+it.d+'</span><span class="c"></span>';
+    b.onclick=function(){
+      if(!isOwned(k,it)){if(S.puffs<it.cost)return;S.puffs-=it.cost;if(k==='v')S.own[it.id]=1;else S.ownF[it.id]=1}
+      if(k==='v')S.model=it.id;else if(k==='s')S.skin=it.id;else S.flav=it.id==='none'?null:it.id;
+      applyLook();msg.textContent='Equipped '+it.n+'!';refresh();
+    };
+    box.appendChild(b);items.push({b:b,k:k,it:it});
+  }
+  var tn=0;
+  function thumb(k,it){
+    if(k==='s')return skinThumb(it);var id='tg'+(tn++),p=k==='v'?it.pal:(it.pal||V.max.pal);
+    var g='<defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+p[0]+'"/><stop offset=".4" stop-color="'+p[1]+'"/><stop offset=".75" stop-color="'+p[2]+'"/><stop offset="1" stop-color="'+p[3]+'"/></linearGradient></defs>';
+    var st='stroke="#1b1230" stroke-width="5" stroke-linejoin="round"';
+    if(it.id==='ultra')return '<svg viewBox="0 0 90 138">'+g+'<rect x="30" y="3" width="30" height="24" rx="8" fill="#232329" '+st+'/><rect x="4" y="20" width="82" height="114" rx="16" fill="#1f1a2b" '+st+'/><rect x="12" y="28" width="66" height="98" rx="10" fill="url(#'+id+')"/><rect x="30" y="102" width="30" height="20" rx="5" fill="#101015"/></svg>';
+    return '<svg viewBox="0 0 60 150">'+g+'<rect x="20" y="3" width="20" height="24" rx="7" fill="#3b3b44" '+st+'/><rect x="8" y="20" width="44" height="60" rx="12" fill="#2a2a31" '+st+'/><rect x="8" y="70" width="44" height="76" rx="10" fill="url(#'+id+')" '+st+'/><rect x="18" y="124" width="24" height="16" rx="4" fill="#101015"/></svg>';
+  }
+  function storeUpdate(){items.forEach(function(x){
+    var owned=isOwned(x.k,x.it),eq=x.k==='v'?S.model===x.it.id:x.k==='s'?(S.skin||'default')===x.it.id:(S.flav||'none')===x.it.id;
+    x.b.querySelector('.c').textContent=eq?'Equipped':owned?'Tap to equip':x.it.cost===Infinity?'Locked':fmt(x.it.cost)+' puffs';
+    x.b.disabled=!owned&&S.puffs<x.it.cost;
+  })}
+  Object.keys(V).forEach(function(k){addItem('v',V[k],$('vapeList'))});
+  Object.keys(F).forEach(function(k){addItem('f',F[k],$('flavList'))});
+  var SK={default:{id:'default',n:'Default',d:'The classic battery bar.',cost:0},bert:{id:'bert',n:'Bert',d:'Exclusive. Give Pirvy to the Nitty to meet him.',cost:Infinity}};
+  Object.keys(SK).forEach(function(k){addItem('s',SK[k],$('skinList'))});
+  $('storeBtn').onclick=function(){store.classList.add('open')};
+  $('storeClose').onclick=function(){store.classList.remove('open')};
+  store.addEventListener('click',function(e){if(e.target===store)store.classList.remove('open')});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')store.classList.remove('open')});
+  applyLook();
+  var btns={};
+  UPS.forEach(function(u){
+    var b=document.createElement('button');b.className='up';
+    b.innerHTML='<span class="n">'+u.n+'</span><span class="o"></span><span class="d">'+u.d+'</span><span class="c"></span>';
+    b.onclick=function(){
+      var c=cost(u);if(S.puffs<c||(u.max&&lv(u.id)>=u.max))return;
+      S.puffs-=c;S.lv[u.id]=lv(u.id)+1;refresh();
+    };
+    $(u.grp).appendChild(b);btns[u.id]=b;
+  });
+  function refresh(){
+    $('score').textContent=fmt(S.puffs);
+    $('pps').textContent=fmt(pps())+' puffs/sec  |  '+fmt(perClick())+' per click  |  x'+mult().toFixed(2).replace(/\.?0+$/,'')+' boost'+(boostLeft()>0?'  |  Bert boost '+Math.ceil(boostLeft())+'s':'');
+    UPS.forEach(function(u){
+      var b=btns[u.id],c=cost(u),maxed=u.max&&lv(u.id)>=u.max;
+      b.querySelector('.o').textContent=lv(u.id);
+      b.querySelector('.c').textContent=maxed?'Maxed':fmt(c)+' puffs';
+      b.disabled=maxed||S.puffs<c;
+    });
+    var p=Math.floor(S.batt);
+    fill.style.width=S.batt+'%';pct.textContent=p+'%';lcd.textContent=p;lcd2.textContent=p;
+    shell.classList.toggle('low',!plugged&&p<=20);
+    shell.classList.toggle('mid',!plugged&&p>20&&p<=50);
+    shell.classList.toggle('charging',plugged);
+    vape.classList.toggle('charging',plugged);
+    vape.classList.toggle('dead',p<1||plugged);
+    cb.classList.toggle('on',plugged);
+    cb.textContent=plugged?'Unplug':'Plug in charger';
+    place();charger.classList.toggle('in',plugged);storeUpdate();bars();trickUpdate();
+  }
+  function cloud(x,small){
+    var r=stage.getBoundingClientRect(),v=vape.getBoundingClientRect();
+    var p=document.createElement('div');p.className='puff'+(isBurnt()?' gray':'');
+    p.innerHTML='<i class="fill"></i><i></i><i></i><i></i>';
+    p.style.left=(v.left-r.left+v.width/2-45)+'px';p.style.top=(v.top-r.top-10)+'px';
+    p.style.setProperty('--x0',(Math.random()*20-10)+'px');
+    p.style.setProperty('--x1',(Math.random()*160-80)+'px');
+    p.style.setProperty('--y',-(120+Math.random()*140)+'px');
+    p.style.setProperty('--s',(small?1:1.4+Math.random()*1.2).toFixed(2));
+    p.style.setProperty('--d',(1.4+Math.random()*.9).toFixed(2)+'s');
+    stage.appendChild(p);setTimeout(function(){p.remove()},2800);
+  }
+  function floatText(t){
+    var r=stage.getBoundingClientRect(),v=vape.getBoundingClientRect();
+    var f=document.createElement('div');f.className='float';f.textContent='+'+t;
+    f.style.left=(v.left-r.left+v.width/2+10+Math.random()*50)+'px';f.style.top=(v.top-r.top+v.height*.4)+'px';
+    stage.appendChild(f);setTimeout(function(){f.remove()},900);
+  }
+  vape.addEventListener('click',function(){
+    if(plugged){msg.textContent='Unplug the charger first!';return}
+    if(S.batt<1){msg.textContent='Battery dead. Plug in the charger!';return}
+    if(S.juice<=0){msg.textContent='Out of juice! Hit Refill.';return}
+    var g=perClick();if(isBurnt()){g=Math.max(1,Math.round(g/4));sizzle()}
+    S.juice=Math.max(0,S.juice-0.25);S.puffs+=g;S.total+=g;
+    if(Math.random()<drainChance())S.batt=Math.max(0,S.batt-1);
+    vape.classList.remove('squish');void vape.offsetWidth;vape.classList.add('squish');
+    cloud();floatText(fmt(g));
+    msg.textContent=isBurnt()?'Burnt coil! Only a quarter of the puffs. Get a new coil.':S.juice<=0?'Out of juice! Hit Refill.':S.batt<1?'Battery dead. Plug in the charger!':(S.batt<=20?'Battery low!':'Nice puff!');
+    refresh();
+  });
+  cb.onclick=function(){
+    if(!plugged&&S.batt>=100){msg.textContent='Already fully charged!';return}
+    plugged=!plugged;msg.textContent=plugged?'Charging...':'Unplugged. Back to puffing!';refresh();if(plugged){setTimeout(jolt,450);var was=isBurnt();S.charges++;if(!was&&isBurnt()){msg.textContent='The coil burnt out! Puffs are only a quarter now. Get a new coil.';sizzle()}}
+  };
+  var last=Date.now(),saveT=0,cloudT=0;
+  setInterval(function(){
+    var now=Date.now(),dt=Math.min(1,(now-last)/1000);last=now;
+    if(S.god){S.batt=100;S.juice=100;S.charges=0}
+    var gain=pps()*dt;S.puffs+=gain;S.total+=gain;
+    var ch=lv('solar')*0.5;if(plugged)ch+=chargeRate();
+    if(ch>0)S.batt=Math.min(100,S.batt+ch*dt);
+    if(plugged&&S.batt>=100){plugged=false;msg.textContent='Fully charged! Tap the vape!'}
+    pirvyT+=dt;if(pirvyT>5){pirvyT=0;if(!pirvyEl&&!bertBusy&&!document.hidden&&Math.random()<.03)spawnPirvy()}
+    if(plugged&&Math.random()<.25)spark();cloudT+=dt;if(pps()>0&&cloudT>Math.max(.4,1.5-pps()/200)){cloudT=0;cloud(0,true)}
+    saveT+=dt;if(saveT>5){saveT=0;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+    refresh();
+  },100);
+  refresh();
+})();
+</script>
+</body>
+</html>
